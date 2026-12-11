@@ -1,0 +1,141 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register Church - BRAZAH Ministry Manager</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f2f5f9;
+ color:#26364b;
+}
+header{
+ background:#102744;
+ color:white;
+ padding:22px;
+ text-align:center;
+}
+header h2{color:#d4a017;margin:0}
+.container{
+ max-width:650px;
+ margin:30px auto;
+ padding:25px;
+ background:white;
+ border-radius:12px;
+ box-shadow:0 4px 18px #0001;
+}
+h2{color:#102744}
+label{
+ display:block;
+ margin-top:15px;
+ font-weight:bold;
+}
+input,select{
+ width:100%;
+ padding:13px;
+ margin-top:7px;
+ border:1px solid #ccd4df;
+ border-radius:6px;
+ font-size:15px;
+}
+button{
+ width:100%;
+ padding:15px;
+ margin-top:25px;
+ background:#d4a017;
+ color:#102744;
+ border:0;
+ border-radius:6px;
+ font-weight:bold;
+ font-size:16px;
+ cursor:pointer;
+}
+.back{
+ display:block;
+ text-align:center;
+ margin-top:20px;
+ color:#102744;
+ text-decoration:none;
+}
+.note{
+ background:#fff8e5;
+ padding:12px;
+ border-radius:6px;
+ font-size:13px;
+ line-height:1.5;
+}
+</style>
+</head>
+<body>
+
+<header>
+<h2>♛ BRAZAH MINISTRY MANAGER</h2>
+<p>Church Registration</p>
+</header>
+
+<div class="container">
+<h2>Register Your Church</h2>
+<p>Submit your church details for approval.</p>
+
+<div class="note">
+Your registration will be reviewed by BRAZAH Super Admin.
+Church access will be provided after approval.
+</div>
+
+<form id="registrationForm">
+
+<label>Church Name</label>
+<input name="churchName" required>
+
+<label>Denomination</label>
+<input name="denomination" required>
+
+<label>Church Location</label>
+<input name="location" required>
+
+<label>Pastor's Name</label>
+<input name="pastorName" required>
+
+<label>Church Phone Number</label>
+<input name="churchPhone" type="tel" required>
+
+<label>Church Email</label>
+<input name="churchEmail" type="email">
+
+<hr style="margin-top:25px;border:0;border-top:1px solid #ddd">
+
+<h2>Church Administrator Details</h2>
+
+<label>Admin Full Name</label>
+<input name="adminName" required>
+
+<label>Admin Email</label>
+<input name="adminEmail" type="email" required>
+
+<label>Admin Phone Number</label>
+<input name="adminPhone" type="tel" required>
+
+<label>Create Password</label>
+<input name="password" type="password"
+minlength="8" required>
+
+<button type="submit">SUBMIT REGISTRATION</button>
+</form>
+
+<a href="index.html" class="back">← Back to Homepage</a>
+</div>
+
+<script>
+document.getElementById("registrationForm")
+.addEventListener("submit",function(e){
+ e.preventDefault();
+ alert("Registration form is ready. Firebase connection is required before applications can be submitted.");
+});
+</script>
+
+</body>
+</html>
