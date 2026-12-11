@@ -1,0 +1,264 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BRAZAH Ministry Manager - Super Admin</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f1f4f8;color:#26364b}
+header{background:#102744;color:white;padding:20px}
+header h2{color:#d4a017;margin:0}
+main{padding:20px;max-width:1100px;margin:auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:15px}
+.card{background:white;padding:20px;border-radius:10px;box-shadow:0 3px 12px #0001;margin-bottom:15px}
+.number{font-size:30px;font-weight:bold;color:#bd8c13}
+h3{color:#102744}
+button{border:0;padding:10px 14px;border-radius:5px;cursor:pointer;font-weight:bold;margin:4px}
+.approve{background:#18794e;color:white}
+.reject{background:#b42318;color:white}
+.logout{background:#d4a017;color:#102744}
+.small{font-size:13px;color:#667085}
+#message{padding:12px;background:#fff4d6;border-radius:6px;margin:15px 0}
+</style>
+</head>
+<body>
+
+<header>
+<h2>♛ BRAZAH MINISTRY MANAGER</h2>
+<p>SUPER ADMIN DASHBOARD</p>
+</header>
+
+<main>
+<div id="message">Checking administrator access...</div>
+
+<div class="stats">
+<div class="card">
+<div class="small">TOTAL CHURCHES</div>
+<div class="number" id="total">0</div>
+</div>
+<div class="card">
+<div class="small">APPROVED CHURCHES</div>
+<div class="number" id="approved">0</div>
+</div>
+<div class="card">
+<div class="small">PENDING REQUESTS</div>
+<div class="number" id="pending">0</div>
+</div>
+<div class="card">
+<div class="small">SUSPENDED CHURCHES</div>
+<div class="number" id="suspended">0</div>
+</div>
+</div>
+
+<div class="card">
+<h3>Church Registration Requests</h3>
+<div id="requests">Loading requests...</div>
+</div>
+
+<div class="card">
+<h3>Registered Churches</h3>
+<div id="churches">Loading churches...</div>
+</div>
+
+<button class="logout" id="logout">LOG OUT</button>
+</main>
+
+<script type="module">
+import {auth,db} from "./firebase-config.js";
+
+import {
+ onAuthStateChanged,signOut
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+import {
+ doc,getDoc,getDocs,collection,addDoc,
+ updateDoc,serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+const ADMIN_UID="kahz5cpFsXRuzXLSfx9Tp0dkz933";
+
+const message=document.getElementById("message");
+const requestsBox=document.getElementById("requests");
+const churchesBox=document.getElementById("churches");
+
+let currentUser=null;
+
+onAuthStateChanged(auth,async user=>{
+ if(!user){
+  location.href="login.html";
+  return;
+ }
+
+ if(user.uid!==ADMIN_UID){
+  message.textContent="Access denied.";
+  await signOut(auth);
+  return;
+ }
+
+ try{
+  const profile=await getDoc(doc(db,"Users",user.uid));
+
+  if(!profile.exists() ||
+     profile.data().role!=="superAdmin" ||
+     profile.data().active!==true){
+   message.textContent="Super Admin profile not authorised.";
+   await signOut(auth);
+   return;
+  }
+
+  currentUser=user;
+  message.textContent="Welcome, Super Admin.";
+  await loadDashboard();
+
+ }catch(error){
+  message.textContent="Access check failed: "+error.message;
+ }
+});
+
+async function loadDashboard(){
+ try{
+  const [churchSnap,requestSnap]=await Promise.all([
+   getDocs(collection(db,"organizations")),
+   getDocs(collection(db,"churchRequests"))
+  ]);
+
+  const churches=churchSnap.docs.map(d=>({id:d.id,...d.data()}));
+  const requests=requestSnap.docs.map(d=>({id:d.id,...d.data()}));
+
+  const approved=churches.filter(c=>c.status==="approved").length;
+  const suspended=churches.filter(c=>c.status==="suspended").length;
+  const pending=requests.filter(r=>r.status==="pending").length;
+
+  document.getElementById("total").textContent=churches.length;
+  document.getElementById("approved").textContent=approved;
+  document.getElementById("pending").textContent=pending;
+  document.getElementById("suspended").textContent=suspended;
+
+  showRequests(requests);
+  showChurches(churches);
+
+ }catch(error){
+  message.textContent="Could not load records: "+error.message;
+ }
+}
+
+function showRequests(items){
+ requestsBox.innerHTML="";
+
+ const pending=items.filter(r=>r.status==="pending");
+
+ if(!pending.length){
+  requestsBox.textContent="No pending registration requests.";
+  return;
+ }
+
+ pending.forEach(r=>{
+  const div=document.createElement("div");
+  div.className="card";
+
+  const title=document.createElement("h3");
+  title.textContent=r.churchName||"Unnamed Church";
+
+  const details=document.createElement("p");
+  details.textContent=
+   "Pastor: "+(r.pastorName||"")+
+   " | Location: "+(r.location||"")+
+   " | Email: "+(r.churchEmail||"");
+
+  const approve=document.createElement("button");
+  approve.className="approve";
+  approve.textContent="APPROVE";
+
+  approve.onclick=()=>approveRequest(r);
+
+  const reject=document.createElement("button");
+  reject.className="reject";
+  reject.textContent="REJECT";
+
+  reject.onclick=()=>rejectRequest(r);
+
+  div.append(title,details,approve,reject);
+  requestsBox.appendChild(div);
+ });
+}
+
+function showChurches(items){
+ churchesBox.innerHTML="";
+
+ if(!items.length){
+  churchesBox.textContent="No registered churches yet.";
+  return;
+ }
+
+ items.forEach(c=>{
+  const div=document.createElement("div");
+  div.className="card";
+
+  const name=document.createElement("strong");
+  name.textContent=c.churchName||"Church";
+
+  const info=document.createElement("p");
+  info.textContent=
+   "Location: "+(c.location||"Not provided")+
+   " | Status: "+(c.status||"unknown");
+
+  div.append(name,info);
+  churchesBox.appendChild(div);
+ });
+}
+
+async function approveRequest(r){
+ if(!confirm("Approve "+(r.churchName||"this church")+"?"))return;
+
+ try{
+  const church=await addDoc(collection(db,"organizations"),{
+   churchName:r.churchName||"",
+   denomination:r.denomination||"",
+   location:r.location||"",
+   pastorName:r.pastorName||"",
+   churchPhone:r.churchPhone||"",
+   churchEmail:r.churchEmail||"",
+   status:"approved",
+   createdAt:serverTimestamp()
+  });
+
+  await updateDoc(doc(db,"churchRequests",r.id),{
+   status:"approved",
+   organizationId:church.id,
+   reviewedAt:serverTimestamp()
+  });
+
+  alert("Church approved. Admin account setup is the next step.");
+  await loadDashboard();
+
+ }catch(error){
+  alert("Approval failed: "+error.message);
+ }
+}
+
+async function rejectRequest(r){
+ if(!confirm("Reject this registration request?"))return;
+
+ try{
+  await updateDoc(doc(db,"churchRequests",r.id),{
+   status:"rejected",
+   reviewedAt:serverTimestamp()
+  });
+
+  alert("Request rejected.");
+  await loadDashboard();
+
+ }catch(error){
+  alert("Rejection failed: "+error.message);
+ }
+}
+
+document.getElementById("logout").onclick=async()=>{
+ await signOut(auth);
+ location.href="login.html";
+};
+</script>
+</body>
+</html>
