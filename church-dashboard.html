@@ -1,0 +1,215 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BRAZAH Ministry Manager - Church Dashboard</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f5f9;color:#24344d}
+header{background:#102744;color:white;padding:20px;border-bottom:5px solid #d4a017}
+header h2{margin:0;color:#e5b638}
+header p{margin:7px 0 0}
+main{max-width:1100px;margin:auto;padding:20px}
+.card{background:white;padding:20px;border-radius:10px;box-shadow:0 3px 12px #0001}
+.profile{margin-bottom:20px}
+.profile h2{color:#102744;margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:15px}
+.module{min-height:125px}
+.module h3{color:#102744;margin-top:0}
+.module p{color:#68778b;font-size:14px}
+.number{font-size:25px;font-weight:bold;color:#bd8c13}
+button{padding:11px 17px;border:0;border-radius:6px;background:#d4a017;color:#102744;font-weight:bold;cursor:pointer}
+.logout{background:#b42318;color:white}
+#message{padding:12px;background:#fff4d6;border-radius:7px;margin-bottom:15px}
+footer{text-align:center;padding:25px;color:#68778b;font-size:13px}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h2>♛ BRAZAH MINISTRY MANAGER</h2>
+  <p>CHURCH ADMIN DASHBOARD</p>
+</header>
+
+<main>
+
+<div id="message">Checking your account...</div>
+
+<div class="card profile">
+  <h2 id="churchName">Loading Church...</h2>
+  <p><strong>Denomination:</strong> <span id="denomination">-</span></p>
+  <p><strong>Location:</strong> <span id="location">-</span></p>
+  <p><strong>Pastor:</strong> <span id="pastor">-</span></p>
+  <p><strong>Church Admin:</strong> <span id="adminName">-</span></p>
+  <p><strong>Account Status:</strong> <span id="status">Checking...</span></p>
+</div>
+
+<h2>Church Management Modules</h2>
+
+<div class="grid">
+
+  <div class="card module">
+    <h3>Members Management</h3>
+    <p>Register and manage church members.</p>
+    <div class="number">Members</div>
+  </div>
+
+  <div class="card module">
+    <h3>Church Leaders</h3>
+    <p>Manage pastors, elders and church leadership.</p>
+    <div class="number">Leadership</div>
+  </div>
+
+  <div class="card module">
+    <h3>Departments</h3>
+    <p>Manage church departments and groups.</p>
+    <div class="number">Departments</div>
+  </div>
+
+  <div class="card module">
+    <h3>Contributions & Finance</h3>
+    <p>Record offerings, tithes and other contributions.</p>
+    <div class="number">Finance</div>
+  </div>
+
+  <div class="card module">
+    <h3>Church Events</h3>
+    <p>Organise church activities and programmes.</p>
+    <div class="number">Events</div>
+  </div>
+
+  <div class="card module">
+    <h3>Attendance</h3>
+    <p>Manage church service attendance.</p>
+    <div class="number">Attendance</div>
+  </div>
+
+  <div class="card module">
+    <h3>Reports</h3>
+    <p>View church management reports.</p>
+    <div class="number">Reports</div>
+  </div>
+
+  <div class="card module">
+    <h3>Notifications</h3>
+    <p>Church announcements and notifications.</p>
+    <div class="number">Updates</div>
+  </div>
+
+</div>
+
+<br>
+<button class="logout" id="logout">LOG OUT</button>
+
+</main>
+
+<footer>
+  BRAZAH BRANDING | Be Bold. Be You.
+  <br>Managing Ministries. Strengthening Churches.
+</footer>
+
+<script type="module">
+
+import {auth,db} from "./firebase-config.js";
+
+import {
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+import {
+  doc,
+  getDoc
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+const message=document.getElementById("message");
+
+onAuthStateChanged(auth,async user=>{
+
+  if(!user){
+    location.href="login.html";
+    return;
+  }
+
+  try{
+
+    const userRef=doc(db,"Users",user.uid);
+    const userSnap=await getDoc(userRef);
+
+    if(!userSnap.exists()){
+      throw new Error("Your user profile was not found.");
+    }
+
+    const profile=userSnap.data();
+
+    if(
+      profile.role!=="churchAdmin" ||
+      profile.active!==true ||
+      !profile.organizationId
+    ){
+      throw new Error("Your Church Admin account is not active or authorised.");
+    }
+
+    const orgRef=doc(db,"organizations",profile.organizationId);
+    const orgSnap=await getDoc(orgRef);
+
+    if(!orgSnap.exists()){
+      throw new Error("Your church organization could not be found.");
+    }
+
+    const church=orgSnap.data();
+
+    if(church.status!=="approved"){
+      throw new Error("Your church is not currently approved.");
+    }
+
+    document.getElementById("churchName").textContent=
+      church.churchName||"My Church";
+
+    document.getElementById("denomination").textContent=
+      church.denomination||"-";
+
+    document.getElementById("location").textContent=
+      church.location||"-";
+
+    document.getElementById("pastor").textContent=
+      church.pastorName||"-";
+
+    document.getElementById("adminName").textContent=
+      profile.name||"-";
+
+    document.getElementById("status").textContent="ACTIVE";
+
+    message.textContent="Welcome to your Church Dashboard.";
+    message.style.background="#e7f7ed";
+    message.style.color="#176534";
+
+  }catch(error){
+
+    message.textContent=error.message;
+    message.style.background="#fdeaea";
+    message.style.color="#9b2020";
+
+    await signOut(auth);
+
+    setTimeout(()=>{
+      location.href="login.html";
+    },2500);
+
+  }
+
+});
+
+document.getElementById("logout").onclick=async()=>{
+  await signOut(auth);
+  location.href="login.html";
+};
+
+</script>
+
+</body>
+</html>
