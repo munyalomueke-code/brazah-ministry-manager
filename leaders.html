@@ -1,0 +1,417 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BRAZAH Ministry Manager - Church Leaders</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f4f8;color:#26364b}
+header{background:#102744;color:white;padding:20px;border-bottom:4px solid #d4a017}
+header h2{color:#d4a017;margin:0}
+main{max-width:1000px;margin:auto;padding:20px}
+.card{background:white;padding:20px;border-radius:10px;box-shadow:0 3px 12px #0001;margin-bottom:18px}
+h3{color:#102744}
+input,select{width:100%;padding:12px;margin:8px 0 15px;border:1px solid #ccd3df;border-radius:6px;font-size:15px}
+label{font-weight:bold}
+button{padding:11px 15px;border:0;border-radius:6px;cursor:pointer;font-weight:bold;margin:4px}
+.primary{background:#d4a017;color:#102744}
+.edit{background:#102744;color:white}
+.delete{background:#b42318;color:white}
+.back{background:#e4e9f0;color:#102744}
+.item{padding:15px 0;border-bottom:1px solid #ddd}
+.item:last-child{border-bottom:0}
+.small{font-size:13px;color:#667085}
+#message{padding:12px;background:#fff4d6;border-radius:6px;margin-bottom:15px}
+#formMessage{font-size:14px;margin-top:10px}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>♛ BRAZAH MINISTRY MANAGER</h2>
+<p>CHURCH LEADERS MANAGEMENT</p>
+</header>
+
+<main>
+
+<div id="message">Checking your account...</div>
+
+<div class="card">
+<h2 id="churchName">Loading Church...</h2>
+<p class="small">Manage your church leadership team.</p>
+</div>
+
+<div class="card">
+
+<h3 id="formTitle">Add Church Leader</h3>
+
+<form id="leaderForm">
+
+<label>Leader's Full Name</label>
+<input type="text" id="leaderName" required
+placeholder="Enter leader's name">
+
+<label>Leadership Position</label>
+<select id="position" required>
+<option value="">Select Position</option>
+<option>Senior Pastor</option>
+<option>Assistant Pastor</option>
+<option>Associate Pastor</option>
+<option>Elder</option>
+<option>Deacon</option>
+<option>Deaconess</option>
+<option>Church Secretary</option>
+<option>Treasurer</option>
+<option>Worship Leader</option>
+<option>Youth Leader</option>
+<option>Women's Leader</option>
+<option>Men's Leader</option>
+<option>Other</option>
+</select>
+
+<label>Phone Number (Optional)</label>
+<input type="tel" id="phone"
+placeholder="Enter phone number">
+
+<button class="primary" type="submit" id="saveButton">
+ADD LEADER
+</button>
+
+<button class="back" type="button" id="cancelButton"
+style="display:none">
+CANCEL EDIT
+</button>
+
+<div id="formMessage"></div>
+
+</form>
+</div>
+
+<div class="card">
+
+<h3>Church Leadership List</h3>
+<p class="small">Leaders belonging to your church.</p>
+
+<div id="leadersList">Loading leaders...</div>
+
+</div>
+
+<button class="back" id="backButton">BACK TO DASHBOARD</button>
+
+</main>
+
+<footer style="text-align:center;padding:25px;color:#667085;font-size:13px">
+BRAZAH BRANDING | Be Bold. Be You.
+<br>Managing Ministries. Strengthening Churches.
+</footer>
+
+<script type="module">
+
+import {auth,db} from "./firebase-config.js";
+
+import {
+onAuthStateChanged,
+signOut
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+import {
+doc,
+getDoc,
+collection,
+addDoc,
+getDocs,
+query,
+where,
+updateDoc,
+deleteDoc,
+serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+const message=document.getElementById("message");
+const form=document.getElementById("leaderForm");
+const formMessage=document.getElementById("formMessage");
+const leadersList=document.getElementById("leadersList");
+
+let organizationId=null;
+let editingId=null;
+let currentUser=null;
+let loading=false;
+
+onAuthStateChanged(auth,async user=>{
+
+if(!user){
+location.href="login.html";
+return;
+}
+
+currentUser=user;
+
+try{
+
+const userSnap=await getDoc(doc(db,"Users",user.uid));
+
+if(!userSnap.exists()){
+throw new Error("User profile not found.");
+}
+
+const profile=userSnap.data();
+
+if(
+profile.role!=="churchAdmin" ||
+profile.active!==true ||
+!profile.organizationId
+){
+throw new Error("Only an active Church Admin can access this page.");
+}
+
+organizationId=profile.organizationId;
+
+const orgSnap=await getDoc(
+doc(db,"organizations",organizationId)
+);
+
+if(!orgSnap.exists()){
+throw new Error("Church information not found.");
+}
+
+const church=orgSnap.data();
+
+if(church.status!=="approved"){
+throw new Error("Your church is not approved.");
+}
+
+document.getElementById("churchName").textContent=
+church.churchName||"My Church";
+
+message.textContent="Welcome. You can manage your church leaders.";
+message.style.background="#e7f7ed";
+message.style.color="#176534";
+
+await loadLeaders();
+
+}catch(error){
+
+message.textContent=error.message;
+message.style.background="#fdeaea";
+message.style.color="#9b2020";
+
+await signOut(auth);
+
+setTimeout(()=>{
+location.href="login.html";
+},2500);
+
+}
+
+});
+
+async function loadLeaders(){
+
+if(!organizationId)return;
+
+leadersList.textContent="Loading leaders...";
+
+try{
+
+const q=query(
+collection(db,"leaders"),
+where("organizationId","==",organizationId)
+);
+
+const snap=await getDocs(q);
+
+leadersList.innerHTML="";
+
+if(snap.empty){
+leadersList.textContent="No church leaders added yet.";
+return;
+}
+
+snap.forEach(documentSnap=>{
+
+const leader=documentSnap.data();
+
+const div=document.createElement("div");
+div.className="item";
+
+const name=document.createElement("h3");
+name.textContent=leader.leaderName||"Unnamed Leader";
+
+const position=document.createElement("p");
+position.textContent="Position: "+(leader.position||"-");
+
+const phone=document.createElement("p");
+phone.textContent="Phone: "+(leader.phone||"Not provided");
+
+const edit=document.createElement("button");
+edit.className="edit";
+edit.textContent="EDIT";
+
+edit.onclick=()=>editLeader(documentSnap.id,leader);
+
+const del=document.createElement("button");
+del.className="delete";
+del.textContent="DELETE";
+
+del.onclick=()=>deleteLeader(documentSnap.id,leader.leaderName);
+
+div.append(name,position,phone,edit,del);
+
+leadersList.appendChild(div);
+
+});
+
+}catch(error){
+
+leadersList.textContent="Could not load leaders: "+error.message;
+
+}
+
+}
+
+form.addEventListener("submit",async event=>{
+
+event.preventDefault();
+
+if(!organizationId||!currentUser||loading)return;
+
+const leaderName=document.getElementById("leaderName").value.trim();
+const position=document.getElementById("position").value;
+const phone=document.getElementById("phone").value.trim();
+
+if(!leaderName||!position){
+formMessage.textContent="Please enter the name and position.";
+return;
+}
+
+loading=true;
+
+const saveButton=document.getElementById("saveButton");
+saveButton.disabled=true;
+saveButton.textContent="SAVING...";
+
+try{
+
+if(editingId){
+
+await updateDoc(
+doc(db,"leaders",editingId),
+{
+leaderName,
+position,
+phone
+}
+);
+
+formMessage.style.color="green";
+formMessage.textContent="Leader updated successfully.";
+
+}else{
+
+await addDoc(collection(db,"leaders"),{
+
+leaderName,
+position,
+phone,
+organizationId,
+createdBy:currentUser.uid,
+createdAt:serverTimestamp()
+
+});
+
+formMessage.style.color="green";
+formMessage.textContent="Leader added successfully.";
+
+}
+
+resetForm();
+await loadLeaders();
+
+}catch(error){
+
+formMessage.style.color="red";
+formMessage.textContent="Error: "+error.message;
+
+}finally{
+
+loading=false;
+saveButton.disabled=false;
+saveButton.textContent=editingId?"UPDATE LEADER":"ADD LEADER";
+
+}
+
+});
+
+function editLeader(id,leader){
+
+editingId=id;
+
+document.getElementById("leaderName").value=
+leader.leaderName||"";
+
+document.getElementById("position").value=
+leader.position||"";
+
+document.getElementById("phone").value=
+leader.phone||"";
+
+document.getElementById("formTitle").textContent="Edit Church Leader";
+document.getElementById("saveButton").textContent="UPDATE LEADER";
+document.getElementById("cancelButton").style.display="inline-block";
+
+formMessage.textContent="Editing "+(leader.leaderName||"leader");
+
+window.scrollTo({top:0,behavior:"smooth"});
+
+}
+
+async function deleteLeader(id,name){
+
+if(!confirm("Are you sure you want to delete "+name+"?")){
+return;
+}
+
+try{
+
+await deleteDoc(doc(db,"leaders",id));
+
+alert("Leader deleted successfully.");
+
+await loadLeaders();
+
+}catch(error){
+
+alert("Could not delete leader: "+error.message);
+
+}
+
+}
+
+function resetForm(){
+
+form.reset();
+editingId=null;
+
+document.getElementById("formTitle").textContent="Add Church Leader";
+document.getElementById("saveButton").textContent="ADD LEADER";
+document.getElementById("cancelButton").style.display="none";
+
+}
+
+document.getElementById("cancelButton").onclick=()=>{
+resetForm();
+formMessage.textContent="";
+};
+
+document.getElementById("backButton").onclick=()=>{
+location.href="church-dashboard.html";
+};
+
+</script>
+
+</body>
+</html>
