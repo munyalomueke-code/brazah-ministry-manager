@@ -1,0 +1,148 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BRAZAH Ministry Manager Login</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:linear-gradient(135deg,#102744,#234c75);
+ min-height:100vh;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ padding:20px;
+}
+.login{
+ background:white;
+ width:100%;
+ max-width:430px;
+ padding:30px;
+ border-radius:14px;
+ box-shadow:0 10px 35px #0003;
+}
+.logo{
+ text-align:center;
+ color:#d4a017;
+ font-size:23px;
+ font-weight:bold;
+}
+h2{text-align:center;color:#102744}
+label{display:block;margin-top:18px;font-weight:bold}
+input{
+ width:100%;
+ padding:14px;
+ border:1px solid #ccd4df;
+ border-radius:6px;
+ margin-top:7px;
+ font-size:16px;
+}
+button{
+ width:100%;
+ padding:15px;
+ margin-top:25px;
+ background:#d4a017;
+ color:#102744;
+ border:0;
+ border-radius:6px;
+ font-size:16px;
+ font-weight:bold;
+ cursor:pointer;
+}
+p{text-align:center;line-height:1.6}
+a{color:#102744}
+#message{
+ background:#f1f4f8;
+ padding:10px;
+ border-radius:6px;
+ font-size:14px;
+}
+</style>
+</head>
+<body>
+
+<div class="login">
+ <div class="logo">♛ BRAZAH</div>
+ <h2>MINISTRY MANAGER</h2>
+ <p>Secure Administration Login</p>
+
+ <form id="loginForm">
+  <label>Email Address</label>
+  <input type="email" id="email" required>
+
+  <label>Password</label>
+  <input type="password" id="password" required>
+
+  <button type="submit" id="submitBtn">LOGIN</button>
+ </form>
+
+ <p id="message">Enter your login details.</p>
+
+ <p><a href="index.html">← Back to Homepage</a></p>
+ <p>Be Bold. Be You.</p>
+</div>
+
+<script type="module">
+import {auth,db} from "./firebase-config.js";
+
+import {
+ signInWithEmailAndPassword,
+ signOut
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+import {
+ doc,getDoc
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+const form=document.getElementById("loginForm");
+const message=document.getElementById("message");
+const button=document.getElementById("submitBtn");
+
+form.addEventListener("submit",async e=>{
+ e.preventDefault();
+
+ button.disabled=true;
+ button.textContent="PLEASE WAIT...";
+ message.textContent="Checking account...";
+
+ try{
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+
+  const result=await signInWithEmailAndPassword(
+   auth,email,password
+  );
+
+  const user=result.user;
+  const profile=await getDoc(doc(db,"Users",user.uid));
+
+  if(!profile.exists() || profile.data().active!==true){
+   await signOut(auth);
+   throw new Error("Account not activated. Contact Super Admin.");
+  }
+
+  const role=profile.data().role;
+
+  if(role==="superAdmin" &&
+     user.uid==="kahz5cpFsXRuzXLSfx9Tp0dkz933"){
+   location.href="dashboard.html";
+  }else if(role==="churchAdmin"){
+   location.href="church-dashboard.html";
+  }else{
+   await signOut(auth);
+   throw new Error("Your account does not have an authorised role.");
+  }
+
+ }catch(error){
+  message.textContent=error.message;
+  button.disabled=false;
+  button.textContent="LOGIN";
+ }
+});
+</script>
+</body>
+</html>
