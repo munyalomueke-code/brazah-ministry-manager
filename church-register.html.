@@ -4,136 +4,278 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Register Church - BRAZAH Ministry Manager</title>
+<title>BRAZAH Ministry Manager - Church Registration</title>
+
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;
- font-family:Arial,sans-serif;
- background:#f2f5f9;
- color:#26364b;
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#f4f6fa;
+  color:#172b46;
 }
 header{
- background:#102744;
- color:white;
- padding:22px;
- text-align:center;
+  background:#102744;
+  color:white;
+  text-align:center;
+  padding:25px 15px;
+  border-bottom:5px solid #d4a017;
 }
-header h2{color:#d4a017;margin:0}
+.logo{font-size:25px;font-weight:bold;color:#e5b638}
+header p{margin:8px 0 0}
 .container{
- max-width:650px;
- margin:30px auto;
- padding:25px;
- background:white;
- border-radius:12px;
- box-shadow:0 4px 18px #0001;
+  max-width:700px;
+  margin:25px auto;
+  padding:25px;
+  background:white;
+  border-radius:12px;
+  box-shadow:0 4px 18px #00000012;
 }
-h2{color:#102744}
+h2{color:#102744;text-align:center}
 label{
- display:block;
- margin-top:15px;
- font-weight:bold;
+  display:block;
+  font-weight:bold;
+  margin:14px 0 6px;
 }
-input,select{
- width:100%;
- padding:13px;
- margin-top:7px;
- border:1px solid #ccd4df;
- border-radius:6px;
- font-size:15px;
+input{
+  width:100%;
+  padding:13px;
+  border:1px solid #ccd3dd;
+  border-radius:7px;
+  font-size:15px;
 }
 button{
- width:100%;
- padding:15px;
- margin-top:25px;
- background:#d4a017;
- color:#102744;
- border:0;
- border-radius:6px;
- font-weight:bold;
- font-size:16px;
- cursor:pointer;
+  width:100%;
+  margin-top:22px;
+  padding:15px;
+  border:0;
+  border-radius:7px;
+  background:#d4a017;
+  color:#102744;
+  font-size:16px;
+  font-weight:bold;
+  cursor:pointer;
 }
-.back{
- display:block;
- text-align:center;
- margin-top:20px;
- color:#102744;
- text-decoration:none;
-}
+button:disabled{opacity:.6;cursor:not-allowed}
 .note{
- background:#fff8e5;
- padding:12px;
- border-radius:6px;
- font-size:13px;
- line-height:1.5;
+  background:#fff8e5;
+  padding:12px;
+  border-left:4px solid #d4a017;
+  margin:15px 0;
+  font-size:14px;
 }
+#message{
+  margin-top:18px;
+  padding:12px;
+  border-radius:7px;
+  display:none;
+  line-height:1.5;
+}
+.success{background:#e7f7ed;color:#176534}
+.error{background:#fdeaea;color:#9b2020}
+footer{text-align:center;padding:20px;color:#68778b;font-size:13px}
+a{color:#d09a0c}
 </style>
 </head>
+
 <body>
 
 <header>
-<h2>♛ BRAZAH MINISTRY MANAGER</h2>
-<p>Church Registration</p>
+  <div class="logo">♛ BRAZAH MINISTRY MANAGER</div>
+  <p>Managing Ministries. Strengthening Churches.</p>
 </header>
 
 <div class="container">
-<h2>Register Your Church</h2>
-<p>Submit your church details for approval.</p>
+  <h2>Register Your Church</h2>
 
-<div class="note">
-Your registration will be reviewed by BRAZAH Super Admin.
-Church access will be provided after approval.
+  <div class="note">
+    Submit your church details to request registration.
+    Your account will become active after Super Admin approval.
+  </div>
+
+  <form id="registrationForm">
+
+    <label>Church Name *</label>
+    <input id="churchName" required>
+
+    <label>Denomination *</label>
+    <input id="denomination" required>
+
+    <label>Church Location *</label>
+    <input id="location" required>
+
+    <label>Pastor's Name *</label>
+    <input id="pastorName" required>
+
+    <label>Church Phone Number *</label>
+    <input id="churchPhone" type="tel" required>
+
+    <label>Church Email</label>
+    <input id="churchEmail" type="email">
+
+    <hr style="margin:25px 0;border:0;border-top:1px solid #ddd">
+
+    <h3>Church Administrator Details</h3>
+
+    <label>Admin Full Name *</label>
+    <input id="adminName" required>
+
+    <label>Admin Email *</label>
+    <input id="adminEmail" type="email" required>
+
+    <label>Admin Phone Number *</label>
+    <input id="adminPhone" type="tel" required>
+
+    <label>Create Password *</label>
+    <input id="password" type="password" minlength="6"
+           autocomplete="new-password" required>
+
+    <button id="submitBtn" type="submit">
+      SUBMIT REGISTRATION
+    </button>
+
+  </form>
+
+  <div id="message"></div>
+
+  <p style="text-align:center;margin-top:20px">
+    Already registered?
+    <a href="login.html">Church Admin Login</a>
+  </p>
+
+  <p style="text-align:center">
+    <a href="index.html">Back to Homepage</a>
+  </p>
 </div>
 
-<form id="registrationForm">
+<footer>
+  BRAZAH BRANDING | Be Bold. Be You.
+</footer>
 
-<label>Church Name</label>
-<input name="churchName" required>
+<script type="module">
+import {
+  initializeApp
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
 
-<label>Denomination</label>
-<input name="denomination" required>
+import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  signOut
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 
-<label>Church Location</label>
-<input name="location" required>
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-<label>Pastor's Name</label>
-<input name="pastorName" required>
+import { firebaseConfig } from "./firebase-config.js";
 
-<label>Church Phone Number</label>
-<input name="churchPhone" type="tel" required>
+// Separate Firebase app so registration does not replace
+// the Super Admin's main login session.
+const registrationApp = initializeApp(
+  firebaseConfig,
+  "ChurchRegistration"
+);
 
-<label>Church Email</label>
-<input name="churchEmail" type="email">
+const registrationAuth = getAuth(registrationApp);
+const registrationDb = getFirestore(registrationApp);
 
-<hr style="margin-top:25px;border:0;border-top:1px solid #ddd">
+const form = document.getElementById("registrationForm");
+const message = document.getElementById("message");
+const submitBtn = document.getElementById("submitBtn");
 
-<h2>Church Administrator Details</h2>
+function showMessage(text, type) {
+  message.textContent = text;
+  message.className = type;
+  message.style.display = "block";
+}
 
-<label>Admin Full Name</label>
-<input name="adminName" required>
+form.addEventListener("submit", async function(event) {
+  event.preventDefault();
 
-<label>Admin Email</label>
-<input name="adminEmail" type="email" required>
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Submitting...";
 
-<label>Admin Phone Number</label>
-<input name="adminPhone" type="tel" required>
+  const churchName = document.getElementById("churchName").value.trim();
+  const denomination = document.getElementById("denomination").value.trim();
+  const location = document.getElementById("location").value.trim();
+  const pastorName = document.getElementById("pastorName").value.trim();
+  const churchPhone = document.getElementById("churchPhone").value.trim();
+  const churchEmail = document.getElementById("churchEmail").value.trim();
 
-<label>Create Password</label>
-<input name="password" type="password"
-minlength="8" required>
+  const adminName = document.getElementById("adminName").value.trim();
+  const adminEmail = document.getElementById("adminEmail").value.trim().toLowerCase();
+  const adminPhone = document.getElementById("adminPhone").value.trim();
+  const password = document.getElementById("password").value;
 
-<button type="submit">SUBMIT REGISTRATION</button>
-</form>
+  let accountCreated = false;
 
-<a href="index.html" class="back">← Back to Homepage</a>
-</div>
+  try {
+    // Create the Church Admin Firebase Authentication account.
+    const credential = await createUserWithEmailAndPassword(
+      registrationAuth,
+      adminEmail,
+      password
+    );
 
-<script>
-document.getElementById("registrationForm")
-.addEventListener("submit",function(e){
- e.preventDefault();
- alert("Registration form is ready. Firebase connection is required before applications can be submitted.");
+    accountCreated = true;
+    const adminUid = credential.user.uid;
+
+    // Save the registration request. Never save the password.
+    await addDoc(collection(registrationDb, "churchRequests"), {
+      churchName,
+      denomination,
+      location,
+      pastorName,
+      churchPhone,
+      churchEmail,
+      adminName,
+      adminEmail,
+      adminPhone,
+      adminUid,
+      status: "pending",
+      createdAt: serverTimestamp()
+    });
+
+    await signOut(registrationAuth);
+
+    form.reset();
+
+    showMessage(
+      "Registration submitted successfully! Your church application is now PENDING. The Super Admin must approve it before you can access your account.",
+      "success"
+    );
+
+  } catch (error) {
+    console.error(error);
+
+    if (accountCreated) {
+      showMessage(
+        "Your login account was created, but the registration request could not be saved. Please contact the Super Admin for assistance. Do not register again using the same email.",
+        "error"
+      );
+    } else {
+      let errorText = "Registration failed. ";
+
+      if (error.code === "auth/email-already-in-use") {
+        errorText += "This email already has an account.";
+      } else if (error.code === "auth/weak-password") {
+        errorText += "Use a password with at least 6 characters.";
+      } else if (error.code === "auth/invalid-email") {
+        errorText += "Please enter a valid email address.";
+      } else {
+        errorText += error.message;
+      }
+
+      showMessage(errorText, "error");
+    }
+
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "SUBMIT REGISTRATION";
+  }
 });
 </script>
 
